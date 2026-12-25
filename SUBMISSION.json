@@ -1,0 +1,16 @@
+{
+  "project_name": "AI Video Generator - Türkçe kısa video üretimi",
+  "live_url": null,
+  "health_endpoint": null,
+  "repo_url": null,
+  "ci_run_url": null,
+  "demo_video_url": null,
+  "demo_timestamps": {
+    "live_product_walkthrough": null,
+    "core_logic_and_error_case": null,
+    "ci_cd_and_ai_workflow": null
+  },
+  "tech_stack": ["FastAPI", "React", "Vite", "Tailwind CSS", "SQLite", "SQLAlchemy", "Gemini", "Pollinations", "Edge TTS", "MoviePy", "FFmpeg", "Docker", "GitHub Actions"],
+  "ai_tools_used": ["Codex"],
+  "team_members": []
+}

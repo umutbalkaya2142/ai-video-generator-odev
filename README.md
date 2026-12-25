@@ -1,117 +1,36 @@
-# 🎬 AI Video Generator
+# AI Video Generator
 
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-005863?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![Gemini](https://img.shields.io/badge/Google%20Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://deepmind.google/technologies/gemini/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+## Proje Özeti
 
-**AI Video Generator**, sadece bir konu başlığı girerek dakikalar içinde profesyonel video klipler oluşturan, uçtan uca otonom bir içerik üretim platformudur.
+Kullanıcı Türkçe bir konu ve video türü seçer. Uygulama bir senaryo yazar, sahne görsellerini oluşturur, Türkçe seslendirme ile altyazıyı birleştirir ve indirilebilir bir MP4 üretir. İşin durumu ve üretilen videolar arayüzden izlenebilir.
 
----
+## Canlı Erişim
 
-## 🌟 Öne Çıkan Özellikler
+Canlı adres ve `/health` bağlantısı dağıtımdan sonra [SUBMISSION.json](SUBMISSION.json) dosyasına eklenecek.
 
-- 🧠 **Otonom Senaryo Yazımı:** Google Gemini AI ile konuya özel, sürükleyici hikayeler ve görsel betimlemeler (promptlar).
-- 📈 **Google Trends Entegrasyonu:** Türkiye'de anlık olarak popüler olan konuları keşfedin ve tek tıkla trend videolar üretin.
-- 🎨 **Dinamik Görsel Üretimi:** Her sahne için yapay zeka tarafından özel olarak tasarlanmış, konseptle uyumlu görseller.
-- 🎙️ **Doğal Seslendirme (TTS):** En gelişmiş yapay zeka sesleri ile profesyonel seslendirme ve otomatik senkronize altyazılar.
-- 🎵 **Akıllı Fon Müziği:** Hikayenin moduna göre (Korku, Belgesel, Çocuk vb.) telifsiz fon müziklerini otomatik bulur ve ekler.
-- 🎞️ **Sinematik Düzenleme:** Görseller arası `crossfade` geçiş efektleri ve TikTok/Reels tarzı modern, sarı vurgulu altyazılar.
+## Kurulum ve Çalıştırma
 
----
+1. `.env.example` dosyasını kökte `.env` adıyla kopyalayın. PowerShell komutu `Copy-Item .env.example .env`.
+2. `.env` içindeki `GEMINI_API_KEY` ve `POLLINATIONS_API_KEY` alanlarını doldurun.
+3. `docker compose up --build` komutunu çalıştırın.
+4. Uygulamayı [localhost:8000](http://localhost:8000), durum kontrolünü [localhost:8000/health](http://localhost:8000/health) adresinde açın.
 
-## 📸 Ekran Görüntüsü
+SQLite ve medya, Compose tarafından oluşturulan `video-data` biriminde saklanır. Fon müziği için kullanma iznine sahip olduğunuz bir ses dosyasını sunucuya bağlayın ve konteyner içindeki yolunu `BACKGROUND_MUSIC_FILE` ile tanımlayın. Üretim formunda müziği açabilirsiniz.
 
-![App Preview](https://raw.githubusercontent.com/tasbaris/ai-video-generator/main/preview.jpeg)
+### Yerel geliştirme
 
----
+Kökteki `.env` dosyasını hazırladıktan sonra Python 3.12, Node.js 24 ve FFmpeg kurulu bir makinede Windows için `setup.bat` ile kurulumu yapıp `start.bat` ile başlatın. Linux ve macOS için `bash setup.sh` ve `bash start.sh` kullanın. Vite arayüzü [localhost:5173](http://localhost:5173) adresinde çalışır.
 
-## 🛠️ Teknik Altyapı
+Test ve lint komutları [test raporunda](docs/04_TEST_REPORT.md) yer alır.
 
-| Alan | Teknoloji |
-| :--- | :--- |
-| **Backend** | FastAPI, SQLAlchemy, Pydantic |
-| **Frontend** | React, Vite, Tailwind CSS, Lucide Icons |
-| **AI (LLM)** | Google Gemini AI (3.1 Flash) |
-| **Görüntü İşleme** | MoviePy, FFmpeg, Pillow |
-| **Ses & Müzik** | Edge-TTS, yt-dlp |
-| **Veri Kaynağı** | Google Trends (Pytrends) |
+### Canlı dağıtım ve teslim
 
----
+Dockerfile ile dağıtın ve sağlayıcı ayarlarında iki API anahtarını tanımlayın. Uygulama sağlayıcının `PORT` değişkenini kullanır. Üretim geçmişini kalıcı tutmak için yazılabilir bir disk bağlayın ve `DATABASE_FILE` ile `MEDIA_DIR` yollarını bu diske yönlendirin. Canlı ortamda yeni bir MP4 üretin, çıktıyı oynatın ve `/health` adresini kontrol edin.
 
-## 🚀 Hızlı Başlatma (Quick Start)
+Liste dışı 3–5 dakikalık demo kaydının ilk 20 saniyesinde canlı adresi gösterin. Ardından canlı `/docs` ekranında boş konuya verilen 422 yanıtını ve geçerli bir konunun MP4 üretimine kadar olan akışını gösterin. Son bölümde başarılı GitHub Actions koşusunu, proje dizinini ve kullanılan YZ aracını gösterin. Videodaki gerçek başlangıç zamanlarını ve ekip bilgilerini `SUBMISSION.json` dosyasına ekleyin.
 
-Projeyi en hızlı şekilde kurmak ve çalıştırmak için işletim sisteminize uygun scriptleri kullanabilirsiniz:
+Son depo sürümünden `npx repomix --output repo_bundle.txt` ile kaynak özetini, `git log --pretty=format:"%h | %ad | %an | %s" --date=short --stat > git_history.txt` ile geçmişi alın. İki metin dosyasını ve doldurulmuş `SUBMISSION.json` dosyasını `EkipAdi_Teslim.zip` içinde paketleyin.
 
-### 💻 Windows Kullanıcıları
+## Proje Geçmişi
 
-1. **Kurulum:** `setup.bat` dosyasına çift tıklayın. (Sadece ilk seferde)
-2. **Çalıştır:** `start.bat` dosyasına çift tıklayın.
-
-### 🍎 Mac ve 🐧 Linux Kullanıcıları
-
-1. Terminalinizi açın ve proje dizinine gidin.
-2. **Kurulum:**
-
-   ```bash
-   ./setup.sh
-   ```
-
-3. **Çalıştır:**
-
-   ```bash
-   ./start.sh
-   ```
-
-> **Not (Windows Kullanıcıları için):** Video işleme ve altyazı gömme işlemleri için FFmpeg gereklidir. `setup.bat` bağımlılıkları yüklerken `imageio-ffmpeg` kütüphanesini kullanır, ancak sorun yaşarsanız FFmpeg'i manuel olarak indirip PATH'e eklemeniz gerekebilir. En kolay kurulum için PowerShell'e şu komutu yazabilirsiniz:
-> `winget install ffmpeg`
-
----
-
-## 🛠️ Manuel Kurulum
-
-Eğer işlemleri adım adım yapmak isterseniz:
-
-### 1. Backend Hazırlığı
-
-```bash
-cd backend
-python3 -m venv venv
-source venv/bin/activate  # Windows için: .\venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-**`.env` Dosyasını Yapılandırın:**
-`backend/` dizini içinde bir `.env` oluşturun:
-
-```env
-GEMINI_API_KEY=AIzaSy...
-POLLINATIONS_API_KEY=sk_...
-```
-
-**Çalıştır:**
-
-```bash
-uvicorn app.main:app --reload
-```
-
-### 2. Frontend Hazırlığı
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
----
-
-## 🎯 Proje Amacı (Eğitim)
-
-Bu proje, bir yazılım geliştirme sürecindeki tüm katmanları (Frontend, Backend, Database, AI Integration, Media Processing) kapsayan bir "full-stack" mühendislik çalışmasıdır. Modern yapay zeka araçlarının günlük içerik üretim süreçlerini nasıl otomatize edebileceğini kanıtlar niteliktedir.
-
----
-
-## 📝 Lisans
-
-Bu proje MIT lisansı altında korunmaktadır. Eğitim amaçlı kullanıma tamamen açıktır.
+Bu çalışma mevcut AI Video Generator projesinin ders ödevi yapısına uyarlamasıdır. Özgün kaynak ve commit geçmişi [tasbaris/ai-video-generator](https://github.com/tasbaris/ai-video-generator) deposunda bulunur.

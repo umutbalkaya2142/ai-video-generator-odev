@@ -1,6 +1,4 @@
 import edge_tts
-import asyncio
-import os
 import re
 
 def parse_srt_time(time_str: str) -> int:
@@ -10,11 +8,9 @@ def parse_srt_time(time_str: str) -> int:
 
 def format_srt_time(milliseconds: float) -> str:
     """Milisaniyeyi SRT zaman formatına (HH:MM:SS,mmm) çevirir."""
-    seconds = milliseconds / 1000.0
-    hours = int(seconds // 3600)
-    minutes = int((seconds % 3600) // 60)
-    secs = int(seconds % 60)
-    milis = int(round((seconds - int(seconds)) * 1000))
+    seconds, milis = divmod(max(0, round(milliseconds)), 1000)
+    hours, seconds = divmod(seconds, 3600)
+    minutes, secs = divmod(seconds, 60)
     return f"{hours:02}:{minutes:02}:{secs:02},{milis:03}"
 
 def enforce_max_words(srt_content: str, max_words: int = 5) -> str:

@@ -1,4 +1,6 @@
 #!/bin/bash
+set -e
+cd "$(dirname "$0")"
 
 # Renk tanımlamaları
 GREEN='\033[0;32m'
@@ -10,19 +12,19 @@ echo -e "${BLUE}=== AI Video Generator Başlatılıyor ===${NC}"
 
 # Backend'i başlat (arka planda)
 echo -e "${GREEN}Backend başlatılıyor...${NC}"
-cd backend
+cd src/backend
 source venv/bin/activate
-# uvicorn app.main:app --reload komutunu arka planda çalıştır
-uvicorn app.main:app --reload --port 8000 &
+# uvicorn app.main:app --env-file ../../.env --reload komutunu arka planda çalıştır
+uvicorn app.main:app --env-file ../../.env --reload --port 8000 &
 BACKEND_PID=$!
-cd ..
+cd ../..
 
 # Frontend'i başlat
 echo -e "${GREEN}Frontend başlatılıyor...${NC}"
-cd frontend
+cd src/frontend
 npm run dev &
 FRONTEND_PID=$!
-cd ..
+cd ../..
 
 echo -e "${BLUE}Servisler çalışıyor... Durdurmak için CTRL+C tuşlarına basın.${NC}"
 

@@ -1,17 +1,12 @@
 import os
 import json
-import google.generativeai as genai
 from dotenv import load_dotenv
+from google import genai
+from google.genai import types
 
 load_dotenv()
 
-# Mevcut API anahtarın
-API_KEY = os.getenv("GEMINI_API_KEY")
-genai.configure(api_key=API_KEY)
-
 def generate_story_and_prompts(topic: str, story_type: str = "Genel", image_count: int = 5) -> dict:
-    model = genai.GenerativeModel('gemini-3.1-flash-lite')
-    
     prompt = f"""
     Sen profesyonel bir senaristisin. 
     Ana Konu ve Unsurlar: {topic}
@@ -37,13 +32,12 @@ def generate_story_and_prompts(topic: str, story_type: str = "Genel", image_coun
     }}
     """
     
-    response = model.generate_content(prompt)
-    print("LLM'den gelen ham yanıt:", response.text)
-    
-    text = response.text.strip()
-    if text.startswith('```json'): 
-        text = text[7:-3]
-    elif text.startswith('```'): 
-        text = text[3:-3]
-        
-    return json.loads(text)
+    with genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=60_000)) as client:
+        response = client.models.generate_content(
+            model=os.getenv("GEMINI_MODEL") or "gemini-3.1-flash-lite",
+            contents=prompt,
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        )
+    if not response.text:
+        raise ValueError("Gemini geçerli bir senaryo döndürmedi")
+    return json.loads(response.text)
