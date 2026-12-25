@@ -1,0 +1,56 @@
+name: CI Pipeline
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            src/backend/requirements.txt
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check src/backend tests
+      - run: python -m pytest -q
+        env:
+          IMAGEIO_FFMPEG_EXE: /usr/bin/ffmpeg
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and smoke test
+        run: |
+          docker build -t ai-video-generator .
+          docker run --rm -d --name video-app -p 8000:8000 ai-video-generator
+          trap 'docker logs video-app; docker stop video-app' EXIT
+          curl --fail --retry 15 --retry-all-errors --retry-delay 2 http://localhost:8000/health
+          curl --fail http://localhost:8000/

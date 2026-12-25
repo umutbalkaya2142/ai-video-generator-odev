@@ -1,0 +1,13 @@
+.git
+**/.env
+**/.env.*
+**/.venv
+**/venv
+**/__pycache__
+**/node_modules
+**/dist
+**/media
+**/*.db
+data
+.npm-cache
+.pip-cache

@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Loader2, Video, FileText, Download, Plus, History, MessageSquare, Menu, X, Trash2, TrendingUp, RefreshCw, Camera, Calendar } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = '/api';
 
 function App() {
   const [topic, setTopic] = useState('');
   const [storyType, setStoryType] = useState('Genel');
   const [imageCount, setImageCount] = useState(5);
-  const [includeBgMusic, setIncludeBgMusic] = useState(true);
+  const [includeBgMusic, setIncludeBgMusic] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [storyId, setStoryId] = useState(null);
   const [videoData, setVideoData] = useState(null);
@@ -19,13 +19,6 @@ function App() {
   const [isLoadingTrends, setIsLoadingTrends] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [imageQuota, setImageQuota] = useState(null);
-
-  // Fetch history and trends on mount
-  useEffect(() => {
-    fetchHistory();
-    fetchTrends();
-    fetchBalance();
-  }, []);
 
   const fetchBalance = async () => {
     try {
@@ -48,11 +41,11 @@ function App() {
     }
   };
 
-  const fetchTrends = async () => {
+  const fetchTrends = async (category) => {
     setIsLoadingTrends(true);
     try {
       const res = await axios.get(`${API_BASE_URL}/trends`, {
-        params: { story_type: storyType }
+        params: { story_type: category }
       });
       // Backend artık sadece "trends" dönüyor
       setTrends(Array.isArray(res.data.trends) ? res.data.trends : []);
@@ -64,36 +57,56 @@ function App() {
     }
   };
 
-  // Kategori (storyType) değiştiğinde trendleri yeniden çek
   useEffect(() => {
-    fetchTrends();
+    const timer = setTimeout(() => {
+      fetchHistory();
+      fetchBalance();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => fetchTrends(storyType), 0);
+    return () => clearTimeout(timer);
   }, [storyType]);
 
-  // Polling for video status
+  const jobStatus = videoData?.status;
   useEffect(() => {
-    let interval;
-    if (storyId && (!videoData || videoData.status !== 'completed')) {
-      interval = setInterval(async () => {
-        try {
-          const res = await axios.get(`${API_BASE_URL}/status/${storyId}`);
-          setVideoData(res.data);
+    if (!storyId || jobStatus === 'completed' || jobStatus === 'failed') return;
 
-          if (res.data.status === 'completed') {
-            setIsGenerating(false);
-            clearInterval(interval);
-            fetchHistory(); // Refresh history when a video is done
-            fetchBalance(); // Kalan hakkı güncelle
-          }
-        } catch (err) {
-          console.error("Durum kontrol hatası:", err);
+    let active = true;
+    let timer;
+    const poll = async () => {
+      try {
+        const { data } = await axios.get(`${API_BASE_URL}/status/${storyId}`);
+        if (!active) return;
+        setVideoData(data);
+
+        if (data.status !== 'processing') {
+          setIsGenerating(false);
+          if (data.status === 'failed') setError(data.status_message);
+          fetchHistory();
+          fetchBalance();
+          return;
         }
-      }, 2000);
-    }
-
-    return () => {
-      if (interval) clearInterval(interval);
+      } catch (err) {
+        if (!active) return;
+        if (err.response?.status === 404) {
+          setIsGenerating(false);
+          setError('Hikaye bulunamadı.');
+          return;
+        }
+        console.error("Durum kontrol hatası:", err);
+      }
+      timer = setTimeout(poll, 2000);
     };
-  }, [storyId, videoData?.status]);
+
+    timer = setTimeout(poll, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [storyId, jobStatus]);
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -101,6 +114,7 @@ function App() {
 
     setIsGenerating(true);
     setVideoData(null);
+    setStoryId(null);
     setError('');
 
     try {
@@ -114,24 +128,19 @@ function App() {
       fetchHistory(); // Add to history immediately (as processing)
     } catch (err) {
       console.error(err);
-      setError('Video üretimi başlatılırken bir hata oluştu.');
+      const detail = err.response?.data?.detail;
+      setError(typeof detail === 'string' ? detail : 'Video üretimi başlatılamadı. Konuyu kontrol edin.');
       setIsGenerating(false);
     }
   };
 
-  const selectStory = async (id) => {
-    setIsGenerating(false);
+  const selectStory = (id) => {
+    if (id === storyId) return;
+    setIsGenerating(true);
     setStoryId(id);
+    setVideoData(null);
+    setError('');
     setTopic('');
-    try {
-      const res = await axios.get(`${API_BASE_URL}/status/${id}`);
-      setVideoData(res.data);
-      if (res.data.status === 'processing') {
-        setIsGenerating(true);
-      }
-    } catch (err) {
-      console.error("Hikaye yüklenemedi:", err);
-    }
   };
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -154,6 +163,7 @@ function App() {
       fetchHistory();
     } catch (err) {
       console.error("Silme hatası:", err);
+      setError(err.response?.data?.detail || "Hikaye silinemedi.");
     } finally {
       setDeleteModalOpen(false);
       setStoryToDelete(null);
@@ -201,7 +211,7 @@ function App() {
           </div>
           <AnimatePresence mode="popLayout">
             {history.map((item) => (
-              <motion.div
+              <Motion.div
                 key={item.id}
                 layout
                 initial={{ opacity: 0, x: -20 }}
@@ -228,7 +238,7 @@ function App() {
                 >
                   <Trash2 size={16} />
                 </button>
-              </motion.div>
+              </Motion.div>
             ))}
           </AnimatePresence>
           {history.length === 0 && (
@@ -261,14 +271,14 @@ function App() {
       {/* Custom Delete Modal */}
       <AnimatePresence>
         {deleteModalOpen && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
           >
-            <motion.div
+            <Motion.div
               initial={{ scale: 0.95, y: 20, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.95, y: 20, opacity: 0 }}
@@ -296,8 +306,8 @@ function App() {
                   Evet, Sil
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
 
@@ -355,9 +365,13 @@ function App() {
                   </div>
 
                   <div className="flex flex-col items-start gap-1">
-                    <label className="text-xs font-bold text-gray-500 ml-2">Arkplan Müziği</label>
-                    <div
-                      onClick={() => !isGenerating && setIncludeBgMusic(!includeBgMusic)}
+                    <label className="text-xs font-bold text-gray-500 ml-2">Arka Plan Müziği</label>
+                    <button
+                      type="button"
+                      aria-pressed={includeBgMusic}
+                      title="Sunucuda yapılandırılan ses dosyasını kullanır"
+                      disabled={isGenerating}
+                      onClick={() => setIncludeBgMusic(!includeBgMusic)}
                       className={`flex items-center gap-3 px-4 py-3 bg-white border-2 rounded-2xl cursor-pointer transition-all ${includeBgMusic ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
                         } ${isGenerating ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
@@ -368,7 +382,7 @@ function App() {
                       <span className={`font-bold text-sm w-12 text-left inline-block ${includeBgMusic ? 'text-blue-700' : 'text-gray-500'}`}>
                         {includeBgMusic ? 'Açık' : 'Kapalı'}
                       </span>
-                    </div>
+                    </button>
                   </div>
                 </div>
 
@@ -376,7 +390,7 @@ function App() {
                   <div className="flex justify-start mb-2 h-6 pl-2">
                     <AnimatePresence>
                       {topic && !isGenerating && (
-                        <motion.button
+                        <Motion.button
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: 10 }}
@@ -386,7 +400,7 @@ function App() {
                           className="text-xs font-bold text-gray-400 hover:text-red-500 flex items-center gap-1.5 px-2 py-1 hover:bg-red-50 rounded-lg transition-colors"
                         >
                           <X size={14} /> Metni Temizle
-                        </motion.button>
+                        </Motion.button>
                       )}
                     </AnimatePresence>
                   </div>
@@ -417,7 +431,7 @@ function App() {
                     {storyType === 'Genel' ? 'Günün Trend Konuları (Türkiye)' : `${storyType} Gündemi`}
                   </div>
                   <button
-                    onClick={(e) => { e.preventDefault(); fetchTrends(); }}
+                    onClick={(e) => { e.preventDefault(); fetchTrends(storyType); }}
                     className="group flex items-center gap-2 px-3 py-1.5 bg-gray-50 hover:bg-blue-50 text-gray-500 hover:text-blue-600 rounded-lg text-xs font-bold transition-all border border-gray-100 hover:border-blue-100"
                     disabled={isLoadingTrends}
                   >
@@ -490,7 +504,7 @@ function App() {
                 </div>
                 {videoData?.status === 'completed' && (
                   <a
-                    href={`http://localhost:8000${videoData.video_url}`}
+                    href={`${videoData.video_url}`}
                     download
                     className="flex items-center gap-2 px-6 py-3 bg-white border-2 border-gray-200 hover:border-blue-500 hover:text-blue-600 rounded-xl font-bold transition-all"
                   >
@@ -506,7 +520,7 @@ function App() {
                   <div className="aspect-[9/16] bg-black rounded-3xl overflow-hidden shadow-2xl ring-1 ring-gray-200 relative group">
                     {videoData?.status === 'completed' && videoData.video_url ? (
                       <video
-                        src={`http://localhost:8000${videoData.video_url}`}
+                        src={`${videoData.video_url}`}
                         controls
                         className="w-full h-full object-cover"
                       />

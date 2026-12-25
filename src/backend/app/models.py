@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Text, DateTime
-from datetime import datetime
+from datetime import datetime, timezone
 from .database import Base
 
 class Story(Base):
@@ -10,4 +10,4 @@ class Story(Base):
     story_text = Column(Text, nullable=True)
     video_path = Column(String, nullable=True)
     status_message = Column(String, default="Başlatılıyor...")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

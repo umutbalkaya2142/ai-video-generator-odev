@@ -1,16 +1,26 @@
-# OS specific
-.DS_Store
-.DS_Store?
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-venv/
+# Credentials
 .env
-*.db
+.env.*
+!.env.example
 
-# Node
+# Local runtimes and build outputs
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.npm-cache/
+.pip-cache/
 node_modules/
-
-# Project specific
-backend/media/
+dist/
+*.db
+*.db-wal
+*.db-shm
+media/
+data/
+*.log
+.DS_Store
+.upstream/
+repo_bundle.txt
+git_history.txt
+*_Teslim.zip

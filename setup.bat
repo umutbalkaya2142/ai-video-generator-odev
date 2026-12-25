@@ -1,5 +1,6 @@
 @echo off
 setlocal
+cd /d "%~dp0"
 echo ===========================================
 echo   AI Video Generator Kurulum Baslatiliyor
 echo ===========================================
@@ -16,20 +17,19 @@ if %errorlevel% neq 0 (
 
 :: Backend kurulumu
 echo [1/2] Backend bagimliliklari yukleniyor...
-cd backend
+cd src\backend
 if not exist venv (
-    python -m venv venv
+    python -m venv venv || exit /b 1
 )
 call venv\Scripts\activate
-pip install --upgrade pip
-pip install -r requirements.txt
-cd ..
+python -m pip install -r requirements.txt || exit /b 1
+cd ..\..
 
 :: Frontend kurulumu
 echo [2/2] Frontend bagimliliklari yukleniyor...
-cd frontend
-call npm install
-cd ..
+cd src\frontend
+call npm ci || exit /b 1
+cd ..\..
 
 echo ===========================================
 echo   Kurulum Tamamlandi!
