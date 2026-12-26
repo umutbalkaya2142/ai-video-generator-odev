@@ -3,8 +3,11 @@ import logging
 import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timezone
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from secrets import compare_digest
+from threading import Lock
 from typing import Annotated
 from uuid import uuid4
 
@@ -12,12 +15,13 @@ import requests
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .database import engine, Base, get_db, SessionLocal
-from .models import Story
+from .models import GenerationAttempt, Story
 from .services.llm import generate_story_and_prompts
 from .services.image import download_image
 from .services.tts import generate_audio_and_subs
@@ -30,8 +34,28 @@ media_root = Path(os.getenv("MEDIA_DIR", "media")).resolve()
 media_root.mkdir(parents=True, exist_ok=True)
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="AI Video Generator API")
+@asynccontextmanager
+async def lifespan(app):
+    with SessionLocal() as db:
+        for story in db.query(Story).filter(Story.video_path.is_(None)).all():
+            if story_status(story) == "processing":
+                story.status_message = "Hata: Sunucu yeniden başlatıldığı için üretim kesildi."
+        db.commit()
+    yield
+
+
+app = FastAPI(title="AI Video Generator API", lifespan=lifespan)
 app.mount("/media", StaticFiles(directory=media_root), name="media")
+demo_security = HTTPBearer(auto_error=False)
+generation_lock = Lock()
+
+
+def require_demo_access(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(demo_security)]):
+    expected = os.getenv("DEMO_ACCESS_TOKEN", "")
+    if not expected:
+        raise HTTPException(503, detail="Demo erişim kodu henüz yapılandırılmadı.")
+    if credentials is None or not compare_digest(credentials.credentials.encode(), expected.encode()):
+        raise HTTPException(401, detail="Geçerli bir demo erişim kodu girin.", headers={"WWW-Authenticate": "Bearer"})
 
 Topic = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 StoryType = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
@@ -113,16 +137,30 @@ def health(db: Session = Depends(get_db)):
     return {"status": "ok"}
 
 
-@app.post("/api/generate")
+@app.post("/api/generate", dependencies=[Depends(require_demo_access)])
 def generate_video(request: VideoRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     missing = [name for name in ("GEMINI_API_KEY", "POLLINATIONS_API_KEY") if not os.getenv(name)]
     if missing:
         raise HTTPException(status_code=503, detail="Video üretim hizmeti henüz yapılandırılmadı.")
 
-    new_story = Story(topic=f"[{request.story_type}] {request.topic}", story_text="İşleniyor...")
-    db.add(new_story)
-    db.commit()
-    db.refresh(new_story)
+    # Bu uygulama tek Uvicorn worker ile çalışır; kontrol ve kayıt aynı kilit altındadır.
+    with generation_lock:
+        pending = db.query(Story).filter(
+            Story.video_path.is_(None), ~Story.status_message.startswith("Hata:")
+        ).count()
+        if pending:
+            raise HTTPException(429, detail="Bir video zaten üretiliyor. Tamamlanmasını bekleyin.",
+                                headers={"Retry-After": "30"})
+        since = datetime.now(timezone.utc) - timedelta(hours=1)
+        recent = db.query(GenerationAttempt).filter(GenerationAttempt.created_at >= since).count()
+        if recent >= int(os.getenv("MAX_JOBS_PER_HOUR", "5")):
+            raise HTTPException(429, detail="Saatlik video üretim sınırına ulaşıldı.",
+                                headers={"Retry-After": "3600"})
+        new_story = Story(topic=f"[{request.story_type}] {request.topic}", story_text="İşleniyor...")
+        db.add(new_story)
+        db.add(GenerationAttempt())
+        db.commit()
+        db.refresh(new_story)
 
     background_tasks.add_task(process_video_task, request, new_story.id)
     return {"message": "Video üretimi başlatıldı", "story_id": new_story.id}
@@ -144,7 +182,7 @@ def get_trends(story_type: str = "Genel"):
     trends = get_trending_topics(category=story_type)
     return {"trends": trends}
 
-@app.get("/api/balance")
+@app.get("/api/balance", dependencies=[Depends(require_demo_access)])
 def get_balance():
     """
     Pollinations hesabının güncel bakiye (Pollen) bilgisini döner.
@@ -168,7 +206,7 @@ def get_balance():
         logger.warning("Bakiye servisine erişilemedi")
         return {"balance": 0}
 
-@app.delete("/api/stories/{story_id}")
+@app.delete("/api/stories/{story_id}", dependencies=[Depends(require_demo_access)])
 def delete_story(story_id: int, db: Session = Depends(get_db)):
     """
     Belirli bir hikayeyi siler ve ilgili tüm medya klasörünü temizler.

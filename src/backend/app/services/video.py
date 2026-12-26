@@ -43,11 +43,13 @@ def shift_srt_time(srt_file, out_file, shift_ms=-250):
 def create_video_with_effects(image_paths, audio_path, srt_path, output_mp4, music_path=None):
     if not image_paths or any(not Path(path).is_file() for path in image_paths):
         raise ValueError("Sahne görselleri eksik")
+    if not Path(srt_path).is_file() or not Path(srt_path).read_text(encoding="utf-8").strip():
+        raise ValueError("Altyazı dosyası eksik veya boş")
 
     output = Path(output_mp4).resolve()
     temp_video = output.with_suffix(".temp.mp4")
     temp_audio = output.with_suffix(".temp.m4a")
-    temp_subs = output.with_suffix(".temp.srt") if Path(srt_path).is_file() else None
+    temp_subs = output.with_suffix(".temp.srt")
 
     try:
         with ExitStack() as clips:
@@ -81,10 +83,6 @@ def create_video_with_effects(image_paths, audio_path, srt_path, output_mp4, mus
                 logger=None,
             )
 
-        if temp_subs is None:
-            temp_video.replace(output)
-            return
-
         shift_srt_time(srt_path, temp_subs, shift_ms=-250)
         style = "FontName=DejaVu Sans,FontSize=16,Bold=1,BorderStyle=4,Alignment=2,MarginV=30"
         cmd = [
@@ -100,11 +98,10 @@ def create_video_with_effects(image_paths, audio_path, srt_path, output_mp4, mus
         ]
         try:
             subprocess.run(cmd, cwd=output.parent, check=True, capture_output=True)
-        except subprocess.CalledProcessError:
-            logger.exception("Altyazı gömülemedi, video altyazısız kaydedildi")
-            temp_video.replace(output)
+        except subprocess.CalledProcessError as exc:
+            output.unlink(missing_ok=True)
+            raise RuntimeError("Altyazı videoya gömülemedi") from exc
     finally:
         temp_video.unlink(missing_ok=True)
         temp_audio.unlink(missing_ok=True)
-        if temp_subs is not None:
-            temp_subs.unlink(missing_ok=True)
+        temp_subs.unlink(missing_ok=True)
