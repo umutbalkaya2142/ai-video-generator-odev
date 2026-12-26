@@ -62,7 +62,7 @@ Bu dosya, Trello board'unuza kolayca taşıyabilmeniz için genişletilmiş spri
 
 - **Görevler:**
   - [x] MoviePy ile görsel ve seslerin birleştirilmesi.
-  - [x] Arka plan müziğinin (yt-dlp) otomatik indirilmesi ve mikslenmesi.
+  - [x] Sunucuda yapılandırılmış, kullanım izni olan yerel fon müziğinin mikslenmesi.
   - [x] Async arka plan görevi (BackgroundTasks) yönetimi.
 - **Kabul Kriterleri:** Kullanıcıya indirme linki içeren nihai bir MP4 sunulmalı.
 
@@ -96,9 +96,9 @@ Bu dosya, Trello board'unuza kolayca taşıyabilmeniz için genişletilmiş spri
 ### Story 9: Otomatik Fon Müziği ve Paralelizasyon (5 SP)
 
 - **Görevler:**
-  - [x] yt-dlp ile YouTube üzerinden telifsiz enstrümantal müziklerin tespiti ve indirilmesi.
-  - [x] Python `asyncio` ve `concurrent.futures` ile görsel/ses/müzik hazırlığının paralel yürütülmesi.
-- **Kabul Kriterleri:** Video üretim hızı hissedilir şekilde artmalı ve her videoda türüne uygun fon müziği olmalı.
+  - [x] `BACKGROUND_MUSIC_FILE` ile kullanım izni olan yerel müzik dosyasının seçilmesi.
+  - [x] Python `asyncio` ve `concurrent.futures` ile görsel ve ses hazırlığının paralel yürütülmesi.
+- **Kabul Kriterleri:** Video üretim hızı hissedilir şekilde artmalı ve müzik seçildiğinde yapılandırılmış yerel ses kullanılmalı.
 
 ---
 

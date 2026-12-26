@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Loader2, Video, FileText, Download, Plus, History, MessageSquare, Menu, X, Trash2, TrendingUp, RefreshCw, Camera, Calendar } from 'lucide-react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
+import VideoPreview, { StatusBadge } from './VideoStatus.jsx';
 
 const API_BASE_URL = '/api';
 
@@ -19,16 +20,20 @@ function App() {
   const [isLoadingTrends, setIsLoadingTrends] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [imageQuota, setImageQuota] = useState(null);
+  const [accessToken, setAccessToken] = useState('');
+  const accessHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
 
-  const fetchBalance = async () => {
+  const fetchBalance = async (token) => {
+    if (!token) { setImageQuota(null); return; }
     try {
-      const res = await axios.get(`${API_BASE_URL}/balance`);
+      const res = await axios.get(`${API_BASE_URL}/balance`, { headers: { Authorization: `Bearer ${token}` } });
       // 1 resim = 0.0018 pollen. Bakiye / 0.0018 = kalan resim hakkı
       const pollen = res.data.balance || 0;
       const imagesLeft = Math.floor(pollen / 0.0018);
       setImageQuota(imagesLeft);
     } catch (err) {
       console.error("Bakiye yüklenirken hata:", err);
+      setError(err.response?.data?.detail || 'Bakiye sorgulanamadı.');
     }
   };
 
@@ -60,7 +65,6 @@ function App() {
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchHistory();
-      fetchBalance();
     }, 0);
     return () => clearTimeout(timer);
   }, []);
@@ -86,7 +90,6 @@ function App() {
           setIsGenerating(false);
           if (data.status === 'failed') setError(data.status_message);
           fetchHistory();
-          fetchBalance();
           return;
         }
       } catch (err) {
@@ -94,6 +97,8 @@ function App() {
         if (err.response?.status === 404) {
           setIsGenerating(false);
           setError('Hikaye bulunamadı.');
+          setStoryId(null);
+          setVideoData(null);
           return;
         }
         console.error("Durum kontrol hatası:", err);
@@ -123,7 +128,7 @@ function App() {
         story_type: storyType,
         image_count: imageCount,
         include_bg_music: includeBgMusic
-      });
+      }, { headers: accessHeaders });
       setStoryId(res.data.story_id);
       fetchHistory(); // Add to history immediately (as processing)
     } catch (err) {
@@ -156,7 +161,7 @@ function App() {
     if (!storyToDelete) return;
 
     try {
-      await axios.delete(`${API_BASE_URL}/stories/${storyToDelete}`);
+      await axios.delete(`${API_BASE_URL}/stories/${storyToDelete}`, { headers: accessHeaders });
       if (storyId === storyToDelete) {
         startNew();
       }
@@ -180,6 +185,15 @@ function App() {
     setVideoData(null);
     setTopic('');
     setIsGenerating(false);
+    setError('');
+  };
+
+  const retryStory = () => {
+    const previous = (videoData?.topic || '').match(/^\[([^\]]+)\] (.*)$/s);
+    const previousTopic = previous ? previous[2] : (videoData?.topic || '');
+    startNew();
+    if (previous) setStoryType(previous[1]);
+    setTopic(previousTopic);
   };
 
   return (
@@ -248,21 +262,26 @@ function App() {
           )}
         </div>
 
+        <form className="p-4 border-t border-gray-800" onSubmit={(event) => { event.preventDefault(); fetchBalance(accessToken); }}>
+          <label htmlFor="demo-access" className="block text-xs text-gray-300 mb-2">Demo erişim kodu</label>
+          <input id="demo-access" type="password" value={accessToken} autoComplete="off"
+            onChange={(event) => { setAccessToken(event.target.value); setImageQuota(null); }}
+            className="w-full rounded-lg p-2 bg-gray-800 text-white" placeholder="Üretmek veya silmek için girin" />
+          <button type="submit" className="text-xs text-blue-300 mt-2">Bakiyeyi kontrol et</button>
+        </form>
+
         {/* Quota Tracker */}
         {imageQuota !== null && (
           <div className="p-5 border-t border-gray-800 bg-gray-900/80 shrink-0">
             <div className="flex justify-between items-center text-xs font-bold text-gray-400 mb-3">
-              <span className="flex items-center gap-2"><Camera size={14} className="text-blue-500"/> Saatlik Resim Kotası</span>
-              <span className={imageQuota < 10 ? 'text-red-400' : 'text-blue-400'}>{imageQuota} / 83</span>
+              <span className="flex items-center gap-2"><Camera size={14} className="text-blue-500"/> Tahmini Resim Hakkı</span>
+              <span className={imageQuota < 10 ? 'text-red-400' : 'text-blue-400'}>{imageQuota}</span>
             </div>
             <div className="w-full bg-gray-800 h-2 rounded-full overflow-hidden shadow-inner">
-              <div
-                className={`h-full transition-all duration-1000 ease-out ${imageQuota < 10 ? 'bg-red-500' : 'bg-blue-500'}`}
-                style={{ width: `${Math.min(Math.max((imageQuota / 83) * 100, 0), 100)}%` }}
-              ></div>
+              <div className={`h-full ${imageQuota < 10 ? 'bg-red-500' : 'bg-blue-500'}`} style={{ width: imageQuota > 0 ? '100%' : '0%' }}></div>
             </div>
             <p className="text-[10px] text-gray-500 mt-3 text-center flex items-center justify-center gap-1">
-              <RefreshCw size={10} className="opacity-70" /> Her saat başı otomatik yenilenir
+              <RefreshCw size={10} className="opacity-70" /> Görsel başına 0.0018 Pollen varsayımıyla tahmin edilir
             </p>
           </div>
         )}
@@ -314,6 +333,7 @@ function App() {
       {/* Main Content */}
       <div className="flex-1 h-full overflow-y-auto bg-gray-50 relative">
         <div className="max-w-4xl mx-auto px-6 py-12">
+          {error && <p role="alert" className="text-red-600 mb-6 text-center bg-red-50 p-4 rounded-2xl border border-red-100">{error}</p>}
           {!storyId ? (
             <div className="max-w-2xl mx-auto text-center mt-20">
               <div className="mb-8 inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-blue-100 text-blue-600">
@@ -473,8 +493,6 @@ function App() {
                   )}
                 </div>
               </div>
-
-              {error && <p className="text-red-500 mt-6 text-center font-medium bg-red-50 p-4 rounded-2xl border border-red-100">{error}</p>}
             </div>
           ) : (
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -483,10 +501,7 @@ function App() {
                 <div>
                   <h2 className="text-3xl font-bold text-gray-900 mb-2">{videoData?.topic}</h2>
                   <div className="flex items-center gap-3">
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${videoData?.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'
-                      }`}>
-                      {videoData?.status === 'completed' ? 'Tamamlandı' : 'Üretiliyor...'}
-                    </span>
+                    <StatusBadge status={videoData?.status} />
                     {videoData?.created_at && (
                       <span className="flex items-center gap-1.5 text-gray-500 text-xs font-medium bg-gray-100 px-3 py-1 rounded-full">
                         <Calendar size={12} className="text-gray-400" />
@@ -518,19 +533,7 @@ function App() {
                 {/* Left: Video Player */}
                 <div className="lg:col-span-2">
                   <div className="aspect-[9/16] bg-black rounded-3xl overflow-hidden shadow-2xl ring-1 ring-gray-200 relative group">
-                    {videoData?.status === 'completed' && videoData.video_url ? (
-                      <video
-                        src={`${videoData.video_url}`}
-                        controls
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
-                        <Loader2 className="w-12 h-12 text-blue-500 animate-spin mb-4" />
-                        <h4 className="text-white font-bold mb-2">{videoData?.status_message || 'Video Hazırlanıyor'}</h4>
-                        <p className="text-gray-500 text-xs">Yapay zeka sahneleri hazırlıyor...</p>
-                      </div>
-                    )}
+                    <VideoPreview video={videoData} onRetry={retryStory} />
                   </div>
                 </div>
 
@@ -562,7 +565,7 @@ function App() {
                           {videoData?.status_message || 'Optimizasyon Devrede'}
                         </h4>
                         <p className="text-blue-100 leading-relaxed">
-                          Videonuzun her aşaması yapay zeka tarafından titizlikle hazırlanıyor. Yaklaşık 30-40 saniye içinde hazır olacak.
+                          Videonuzun her aşaması yapay zeka tarafından titizlikle hazırlanıyor. Üretim süresi dış servislerin yanıtına ve sahne sayısına göre değişir.
                         </p>
                       </div>
                       <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500 rounded-full -mr-16 -mt-16 blur-3xl opacity-50"></div>

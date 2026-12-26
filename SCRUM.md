@@ -22,4 +22,4 @@
 | 6 | Videonun içerisinde görsel geçişlerinde efekt eklenmesi | 3 | Tamamlandı |
 | 7 | Oluşturulan videoya alt yazı eklenmesi | 3 | Tamamlandı |
 | 8 | Google Trends ile popüler konu önerileri | 5 | Tamamlandı |
-| 9 | YouTube üzerinden otomatik fon müziği ve paralel işlem | 5 | Tamamlandı |
+| 9 | Yapılandırılmış yerel fon müziği ve paralel işlem | 5 | Tamamlandı |
