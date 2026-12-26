@@ -20,7 +20,9 @@ Türkçe kısa video hazırlayan içerik üreticileri, öğrenciler ve eğitimci
 - Türkçe konu, tür ve 3–10 sahneyle üretim formu. API 1–10 sahneyi kabul eder.
 - Gemini senaryosu, Pollinations sahne görselleri, Edge TTS seslendirmesi ve senkron altyazı.
 - Video işleme durumu, MP4 önizleme ve indirme, SQLite tabanlı geçmiş.
-- Dış servis hatalarında sonlanan iş durumu, girdi doğrulaması ve `/health`.
+- Dış servis veya altyazı hatalarında sonlanan iş durumu, hata ekranı, yeniden deneme formu, girdi doğrulaması ve `/health`.
+- Demo koduyla üretim/silme erişimi, aynı anda tek iş ve saatlik kabul sınırı.
+- Sunucu yeniden başlatıldığında yarım kalan işleri başarısız olarak sonlandırma.
 - Trend konu önerileri ve yapılandırılabilen yerel fon müziği.
 
 ## Kapsam Dışı
