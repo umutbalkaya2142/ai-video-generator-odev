@@ -6,7 +6,8 @@ Kullanıcı Türkçe bir konu ve video türü seçer. Uygulama bir senaryo yazar
 
 ## Canlı Erişim
 
-Canlı adres ve `/health` bağlantısı dağıtımdan sonra [SUBMISSION.json](SUBMISSION.json) dosyasına eklenecek.
+- [Canlı uygulama](https://xxmustafacoo.tr/tasbaris/)
+- [Uygulama durumu](https://xxmustafacoo.tr/tasbaris/health)
 
 ## Kurulum ve Çalıştırma
 

@@ -1,16 +1,19 @@
 {
   "project_name": "AI Video Generator - Türkçe kısa video üretimi",
-  "live_url": null,
-  "health_endpoint": null,
+  "live_url": "https://xxmustafacoo.tr/tasbaris/",
+  "health_endpoint": "https://xxmustafacoo.tr/tasbaris/health",
   "repo_url": "https://github.com/umutbalkaya2142/ai-video-generator-odev",
-  "ci_run_url": null,
-  "demo_video_url": null,
+  "ci_run_url": "https://github.com/umutbalkaya2142/ai-video-generator-odev/actions/runs/52003539027",
+  "demo_video_url": "https://youtu.be/FrUIx2zlpro",
   "demo_timestamps": {
-    "live_product_walkthrough": null,
-    "core_logic_and_error_case": null,
-    "ci_cd_and_ai_workflow": null
+    "live_product_walkthrough": "00:04",
+    "core_logic_and_error_case": "00:16",
+    "ci_cd_and_ai_workflow": "02:55"
   },
   "tech_stack": ["FastAPI", "React", "Vite", "Tailwind CSS", "SQLite", "SQLAlchemy", "Gemini", "Pollinations", "Edge TTS", "MoviePy", "FFmpeg", "Docker", "GitHub Actions"],
   "ai_tools_used": ["Codex"],
-  "team_members": []
+  "team_members": [
+    {"name": "Umut Balkaya", "student_id": "242802061", "github_username": "umutbalkaya2142", "role": "Frontend"},
+    {"name": "Barış Taş", "student_id": "242804003", "github_username": "tasbaris", "role": "Backend"}
+  ]
 }
